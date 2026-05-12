@@ -3,8 +3,152 @@
 #include <vector>
 using namespace std;
 
-// --- PIN Functions ---
-bool checkPIN(int pin) {
+class Accounts {
+private:
+    string name;
+    int balance;
+
+public:
+    Accounts(string n, int b) : name(n), balance(b) {}
+
+    void checkBalance(vector<string>& history) {
+        cout << "Your balance is: " << balance << "$" << endl;
+        cout << "-----------------------------------" << endl;
+        history.push_back("Checked " + name + " balance: " + to_string(balance) + "$");
+    }
+
+    void deposit(int amount, vector<string>& history) {
+        if (amount <= 0) {
+            cout << "Invalid amount" << endl;
+            cout << "-----------------------------------" << endl;
+            return;
+        }
+        balance += amount;
+        cout << "Deposited: " << amount << "$" << endl;
+        cout << "-----------------------------------" << endl;
+        history.push_back("Deposited " + to_string(amount) + "$" + " to " + name);
+    }
+
+    void withdraw(int amount, vector<string>& history) {
+        if (amount <= 0) {
+            cout << "Invalid amount" << endl;
+            cout << "-----------------------------------" << endl;
+            return;
+        }
+        if (amount > balance) {
+            cout << "Insufficient balance" << endl;
+            cout << "-----------------------------------" << endl;
+        }
+        else {
+            balance -= amount;
+            cout << "Withdrawn: " << amount << "$" << endl;
+            cout << "-----------------------------------" << endl;
+            history.push_back("Withdrawn " + to_string(amount) + "$" + " from " + name);
+        }
+    }
+
+    void transfer(Accounts& toAcc, int amount, vector<string>& history) {
+        if (&toAcc == this) {
+            cout << "Cannot transfer to the same account!" << endl;
+            cout << "-----------------------------------" << endl;
+            return;
+        }
+        if (amount <= 0) {
+            cout << "Invalid amount" << endl;
+            cout << "-----------------------------------" << endl;
+            return;
+        }
+        if (amount > balance) {
+            cout << "Insufficient balance" << endl;
+            cout << "-----------------------------------" << endl;
+        }
+        else {
+            balance -= amount;
+            toAcc.balance += amount;
+            cout << "Transferred: " << amount << "$" << endl;
+            cout << name << " balance: " << balance << "$" << endl;
+            cout << toAcc.name << " balance: " << toAcc.balance << "$" << endl;
+            cout << "-----------------------------------" << endl;
+            history.push_back("Transferred " + to_string(amount) + "$" + " from " + name + " to " + toAcc.name);
+        }
+    }
+
+    int getBalance() { return balance; }
+    string getName() { return name; }
+};
+
+//====================================================================================================================
+
+class User {
+private:
+    int pin;
+    string name;
+    vector<Accounts> accounts;
+
+public:
+    User(int p, string n, string type = "normal") : pin(p), name(n) {
+        if (type == "normal") {
+            accounts.push_back(Accounts("Main Account", 1000));
+            accounts.push_back(Accounts("Savings Account", 500));
+        }
+        else if (type == "special") {
+            accounts.push_back(Accounts("Investment Account", 5000));
+            accounts.push_back(Accounts("Charity Account", 200));
+        }
+        else if (type == "business") {
+            accounts.push_back(Accounts("Business Checking", 10000));
+            accounts.push_back(Accounts("Business Savings", 20000));
+        }
+        else if (type == "student") {
+            accounts.push_back(Accounts("Student Account", 300));
+            accounts.push_back(Accounts("Scholarship Account", 1000));
+        }
+    }
+
+    int getPIN() const { return pin; }
+    string getName() const { return name; }
+
+    Accounts& chooseAccount() {
+        for (int i = 0; i < accounts.size(); i++) {
+            cout << i + 1 << " - " << accounts[i].getName() << endl;
+        }
+        int accChoice;
+        cin >> accChoice;
+        return accounts[accChoice - 1];
+    }
+
+    bool changePIN(vector<string>& history) {
+        int enteredOldPin;
+        int attempts = 0;
+        const int maxAttempts = 3;
+
+        while (attempts < maxAttempts) {
+            cout << "Enter the old PIN: ";
+            cin >> enteredOldPin;
+
+            if (enteredOldPin == pin) {
+                cout << "Enter new PIN: ";
+                cin >> pin;
+                cout << "PIN changed successfully" << endl;
+                cout << "-----------------------------------" << endl;
+                history.push_back("PIN has been changed.");
+                return true;
+            }
+            else {
+                attempts++;
+                cout << "Wrong old PIN. Attempts left: " << (maxAttempts - attempts) << endl;
+                cout << "-----------------------------------" << endl;
+            }
+        }
+        cout << "Too many wrong attempts. PIN not changed." << endl;
+        cout << "-----------------------------------" << endl;
+        return false;
+    }
+};
+//====================================================================================================================
+// Global Functions
+
+User* checkPIN(vector<User>& users) {
     int enteredPin;
     int attempts = 0;
     const int maxAttempts = 3;
@@ -13,134 +157,25 @@ bool checkPIN(int pin) {
         cout << "Enter your PIN: ";
         cin >> enteredPin;
 
-        if (enteredPin == pin) {
-            cout << "Access granted" << endl;
-            cout << "-----------------------------------" << endl;
-            return true;
+        for (auto& u : users) {
+            if (u.getPIN() == enteredPin) {
+                cout << "Access granted!" << endl;
+                cout << "-----------------------------------" << endl;
+                return &u;
+            }
         }
-        else {
-            attempts++;
-            cout << "Invalid PIN. Attempts left: " << (maxAttempts - attempts) << endl;
-            cout << "-----------------------------------" << endl;
-        }
+
+        attempts++;
+        cout << "Invalid PIN. Attempts left: " << (maxAttempts - attempts) << endl;
+        cout << "-----------------------------------" << endl;
     }
+
     cout << "Too many wrong attempts. Exiting..." << endl;
     cout << "-----------------------------------" << endl;
-    return false;
+    return nullptr;
 }
 
-bool changePIN(int& pin, vector<string>& history) {
-    int enteredOldPin;
-    int attempts = 0;
-    const int maxAttempts = 3;
 
-    while (attempts < maxAttempts) {
-        cout << "Enter the old PIN: ";
-        cin >> enteredOldPin;
-
-        if (enteredOldPin == pin) {
-            cout << "Enter new PIN: ";
-            cin >> pin;
-            cout << "PIN changed successfully" << endl;
-            cout << "-----------------------------------" << endl;
-            history.push_back("PIN has been changed.");
-            return true;
-        }
-        else {
-            attempts++;
-            cout << "Wrong old PIN. Attempts left: " << (maxAttempts - attempts) << endl;
-            cout << "-----------------------------------" << endl;
-        }
-    }
-    cout << "Too many wrong attempts. PIN not changed." << endl;
-    cout << "-----------------------------------" << endl;
-    return false;
-}
-
-// --- Account Functions ---
-int& chooseAccount(int& mainBalance, int& savingsBalance, string& AccName) {
-    int accChoice;
-    cout << "1 - Main Account" << endl;
-    cout << "2 - Savings Account" << endl;
-    cin >> accChoice;
-
-    if (accChoice == 1) {
-        AccName = "Main Account";
-        return mainBalance;
-    }
-    else if (accChoice == 2) {
-        AccName = "Savings Account";
-        return savingsBalance;
-    }
-    else {
-        cout << "Invalid choice, defaulting to Main Account." << endl;
-        cout << "-----------------------------------" << endl;
-        return mainBalance;
-    }
-}
-
-void checkBalance(int& balance, vector<string>& history, string& AccName) {
-    cout << "Your balance is: " << balance << "$" << endl;
-    cout << "-----------------------------------" << endl;
-    history.push_back("Checked " + AccName + " balance: " + to_string(balance) + "$");
-}
-
-void deposit(int& balance, int amount, vector<string>& history, string& AccName) {
-    if (amount <= 0) {
-        cout << "Invalid amount" << endl;
-        cout << "-----------------------------------" << endl;
-        return;
-    }
-    balance += amount;
-    cout << "Deposited: " << amount << "$" << endl;
-    cout << "-----------------------------------" << endl;
-    history.push_back("Deposited " + to_string(amount) + "$" + " to " + AccName);
-}
-
-void withdraw(int& balance, int amount, vector<string>& history, string& AccName) {
-    if (amount <= 0) {
-        cout << "Invalid amount" << endl;
-        cout << "-----------------------------------" << endl;
-        return;
-    }
-    if (amount > balance) {
-        cout << "Insufficient balance" << endl;
-        cout << "-----------------------------------" << endl;
-    }
-    else {
-        balance -= amount;
-        cout << "Withdrawn: " << amount << "$" << endl;
-        cout << "-----------------------------------" << endl;
-        history.push_back("Withdrawn " + to_string(amount) + "$" + " from " + AccName);
-    }
-}
-
-void transfer(int& fromAcc, int& toAcc, int amount, int& mainBalance, int& savingsBalance,
-    vector<string>& history, string FromAccName, string ToAccName) {
-    if (&fromAcc == &toAcc) {
-        cout << "Cannot transfer to the same account!" << endl;
-        cout << "-----------------------------------" << endl;
-        return;
-    }
-    if (amount <= 0) {
-        cout << "Invalid amount" << endl;
-        cout << "-----------------------------------" << endl;
-        return;
-    }
-    if (amount > fromAcc) {
-        cout << "Insufficient balance" << endl;
-        cout << "-----------------------------------" << endl;
-    }
-    else {
-        fromAcc -= amount;
-        toAcc += amount;
-        cout << "Transferred: " << amount << "$" << endl;
-        cout << "The Main account balance: " << mainBalance << "$" << endl;
-        cout << "The Savings account balance: " << savingsBalance << "$" << endl;
-        cout << "-----------------------------------" << endl;
-        history.push_back("Transferred " + to_string(amount) + "$" + " from " + FromAccName + " to " + ToAccName);
-    }
-}
 
 void History(vector<string>& history) {
     if (history.empty()) {
@@ -161,21 +196,28 @@ void returnToMenuMessage(string operation) {
     cout << "-----------------------------------" << endl;
 }
 
+//====================================================================================================================
+
 // --- Main Program ---
 int main() {
-    int mainBalance = 1000;
-    int savingsBalance = 500;
     int amount = 0;
     string answer;
     int choice;
-    int pin = 0000;
+    vector<User> users;
+    users.push_back(User(0000, "Saied", "normal"));
+    users.push_back(User(9999, "Ahmed", "special"));
+    users.push_back(User(1234, "Company X", "business"));
+    users.push_back(User(5678, "Mohamed", "student"));
     vector<string> history;
-    string AccName, FromAccName, ToAccName;
 
     cout << "   ATM" << endl;
     cout << "---------" << endl;
 
-    if (!checkPIN(pin)) return 0;
+    User* currentUser = checkPIN(users);
+    if (currentUser == nullptr) return 0;
+
+    cout << "Welcome, " << currentUser->getName() << "!" << endl;
+    cout << "----------------------" << endl;
 
     do {
         cout << "Main Menu:" << endl;
@@ -193,8 +235,8 @@ int main() {
         switch (choice) {
         case 1: {
             cout << "Choose account:" << endl;
-            int& acc = chooseAccount(mainBalance, savingsBalance, AccName);
-            checkBalance(acc, history, AccName);
+            Accounts& acc = currentUser->chooseAccount();
+            acc.checkBalance(history);
             returnToMenuMessage("Check Balance");
         } break;
 
@@ -202,13 +244,13 @@ int main() {
             cout << "Enter amount: ";
             cin >> amount;
             cout << "Choose account:" << endl;
-            int& acc = chooseAccount(mainBalance, savingsBalance, AccName);
-            deposit(acc, amount, history, AccName);
+            Accounts& acc = currentUser->chooseAccount();
+            acc.deposit(amount, history);
 
             cout << "Show current balance? (yes/no): ";
             cin >> answer;
             if (answer == "yes" || answer == "Yes" || answer == "Y" || answer == "y") {
-                checkBalance(acc, history, AccName);
+                acc.checkBalance(history);
             }
             returnToMenuMessage("Deposit");
         } break;
@@ -217,13 +259,13 @@ int main() {
             cout << "Enter amount: ";
             cin >> amount;
             cout << "Choose account:" << endl;
-            int& acc = chooseAccount(mainBalance, savingsBalance, AccName);
-            withdraw(acc, amount, history, AccName);
+            Accounts& acc = currentUser->chooseAccount();
+            acc.withdraw(amount, history);
 
             cout << "Show current balance? (yes/no): ";
             cin >> answer;
             if (answer == "yes" || answer == "Yes" || answer == "Y" || answer == "y") {
-                checkBalance(acc, history, AccName);
+                acc.checkBalance(history);
             }
             returnToMenuMessage("Withdraw");
         } break;
@@ -232,15 +274,15 @@ int main() {
             cout << "Enter amount: ";
             cin >> amount;
             cout << "Choose account to transfer from:" << endl;
-            int& fromAcc = chooseAccount(mainBalance, savingsBalance, FromAccName);
+            Accounts& fromAcc = currentUser->chooseAccount();
             cout << "Choose account to transfer to:" << endl;
-            int& toAcc = chooseAccount(mainBalance, savingsBalance, ToAccName);
-            transfer(fromAcc, toAcc, amount, mainBalance, savingsBalance, history, FromAccName, ToAccName);
+            Accounts& toAcc = currentUser->chooseAccount();
+            fromAcc.transfer(toAcc, amount, history);
             returnToMenuMessage("Transfer");
         } break;
 
         case 5: {
-            changePIN(pin, history);
+            currentUser->changePIN(history);
             returnToMenuMessage("PIN change");
         } break;
 
