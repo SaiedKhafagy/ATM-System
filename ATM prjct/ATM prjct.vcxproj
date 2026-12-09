@@ -140,6 +140,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BankAccount.h" />
+    <ClInclude Include="Config.h" />
     <ClInclude Include="DatabaseManager.h" />
     <ClInclude Include="MenuNavigator.h" />
     <ClInclude Include="SupportManager.h" />

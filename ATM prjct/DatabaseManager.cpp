@@ -64,7 +64,7 @@ User* DatabaseManager::authenticateAndLoadUser(const string& enteredNationalId, 
         User* loggedInUser = new User(userId, nationalId, pin, user_name, role);
 
         unique_ptr<sql::PreparedStatement> accStmt(
-            con->prepareStatement("SELECT account_id, account_name, account_type, balance FROM bank_accounts WHERE user_id = ?")
+            con->prepareStatement("SELECT account_id, user_id, account_name, account_type, balance FROM bank_accounts WHERE user_id = ?")
         );
         accStmt->setInt(1, userId);
         unique_ptr<sql::ResultSet> accRes(accStmt->executeQuery());
@@ -75,10 +75,10 @@ User* DatabaseManager::authenticateAndLoadUser(const string& enteredNationalId, 
             string accType = accRes->getString("account_type");
             int balance = static_cast<int>(accRes->getDouble("balance"));
 
-            if (accType == "business") loggedInUser->addAccount(new BusinessAccount(accId, accName, balance));
-            else if (accType == "student") loggedInUser->addAccount(new StudentAccount(accId, accName, balance));
-            else if (accType == "special") loggedInUser->addAccount(new SpecialAccount(accId, accName, balance));
-            else loggedInUser->addAccount(new BankAccount(accId, accName, balance));
+            if (accType == "business") loggedInUser->addAccount(new BusinessAccount(accId, userId, accName, balance));
+            else if (accType == "student") loggedInUser->addAccount(new StudentAccount(accId, userId, accName, balance));
+            else if (accType == "special") loggedInUser->addAccount(new SpecialAccount(accId, userId, accName, balance));
+            else loggedInUser->addAccount(new BankAccount(accId, userId, accName, balance));
         }
 
         cout << "Loaded user and accounts successfully!\n";
@@ -92,12 +92,12 @@ User* DatabaseManager::authenticateAndLoadUser(const string& enteredNationalId, 
 
 BankAccount* DatabaseManager::getAccountById(int accountId) {
     try {
-        unique_ptr<sql::PreparedStatement> stmt(
-            con->prepareStatement("SELECT account_id, account_name, account_type, balance FROM bank_accounts WHERE account_id = ?")
+        unique_ptr<sql::PreparedStatement> pstmt(
+            con->prepareStatement("SELECT account_id, user_id, account_name, account_type, balance FROM bank_accounts WHERE account_id = ?")
         );
-        stmt->setInt(1, accountId);
+        pstmt->setInt(1, accountId);
 
-        unique_ptr<sql::ResultSet> res(stmt->executeQuery());
+        unique_ptr<sql::ResultSet> res(pstmt->executeQuery());
 
         if (!res->next()) {
             std::cout << "Account with ID " << accountId << " not found!\n";
@@ -105,21 +105,22 @@ BankAccount* DatabaseManager::getAccountById(int accountId) {
         }
 
         int accId = res->getInt("account_id");
+        int ownerUserId = res->getInt("user_id");
         string accName = res->getString("account_name");
         string accType = res->getString("account_type");
         int balance = static_cast<int>(res->getDouble("balance"));
 
         if (accType == "business") {
-            return new BusinessAccount(accId, accName, balance);
+            return new BusinessAccount(accId, ownerUserId, accName, balance);
         }
         else if (accType == "student") {
-            return new StudentAccount(accId, accName, balance);
+            return new StudentAccount(accId, ownerUserId, accName, balance);
         }
         else if (accType == "special") {
-            return new SpecialAccount(accId, accName, balance);
+            return new SpecialAccount(accId, ownerUserId, accName, balance);
         }
         else {
-            return new BankAccount(accId, accName, balance);
+            return new BankAccount(accId, ownerUserId, accName, balance);
         }
     }
     catch (sql::SQLException& e) {
@@ -225,6 +226,75 @@ bool DatabaseManager::resolveSupportTicket(int ticketId) {
     }
     catch (sql::SQLException& e) {
         std::cerr << "[DB Error] Resolve ticket failed: " << e.what() << std::endl;
+        return false;
+    }
+}
+
+bool DatabaseManager::insertTransaction(int userId, int accountId, const std::string& type, int amount) {
+    try {
+        unique_ptr<sql::PreparedStatement> pstmt(
+            con->prepareStatement("INSERT INTO Transactions (user_id, account_id, transaction_type, amount) VALUES (?, ?, ?, ?)")
+        );
+
+        pstmt->setInt(1, userId);
+
+        if (accountId <= 0) {
+            pstmt->setNull(2, sql::DataType::INTEGER);
+        }
+        else {
+            pstmt->setInt(2, accountId);
+        }
+
+        pstmt->setString(3, type);
+        pstmt->setDouble(4, static_cast<double>(amount));
+        pstmt->executeUpdate();
+        return true;
+    }
+    catch (sql::SQLException& e) {
+        cerr << "[DB Error] Insert transaction failed: " << e.what() << endl;
+        return false;
+    }
+}
+
+vector<Transaction> DatabaseManager::getUserTransactions(int userId) {
+    vector<Transaction> history;
+    try {
+        unique_ptr<sql::PreparedStatement> pstmt(
+            con->prepareStatement(
+                "SELECT transaction_type, amount, DATE_FORMAT(transaction_date, '%d/%m/%Y %H:%i') AS formatted_date "
+                "FROM Transactions "
+                "WHERE user_id = ? "
+                "ORDER BY transaction_id ASC"
+            )
+        );
+        pstmt->setInt(1, userId);
+
+        unique_ptr<sql::ResultSet> res(pstmt->executeQuery());
+        while (res->next()) {
+            string type = res->getString("transaction_type");
+            int amount = static_cast<int>(res->getDouble("amount"));
+            string date = res->getString("formatted_date");
+
+            history.emplace_back(type, amount, date);
+        }
+    }
+    catch (sql::SQLException& e) {
+        cerr << "[DB Error] Fetch user transactions failed: " << e.what() << endl;
+    }
+    return history;
+}
+
+bool DatabaseManager::deleteUserTransactions(int userId) {
+    try {
+        unique_ptr<sql::PreparedStatement> pstmt(
+            con->prepareStatement("DELETE FROM Transactions WHERE user_id = ?")
+        );
+        pstmt->setInt(1, userId);
+        pstmt->executeUpdate();
+        return true;
+    }
+    catch (sql::SQLException& e) {
+        cerr << "[DB Error] Delete user transactions failed: " << e.what() << endl;
         return false;
     }
 }

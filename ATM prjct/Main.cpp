@@ -77,7 +77,7 @@ BankAccount* getOrLoadAccount(int accountId, DatabaseManager& db, unordered_map<
 
 
 
-void History(const vector<Transaction>& history) {
+void History(DatabaseManager& db, int userId, vector<Transaction>& history) {
     if (history.empty()) {
         cout << "No Transaction yet.\n";
         cout << "-----------------------------------\n";
@@ -97,6 +97,7 @@ void History(const vector<Transaction>& history) {
     cout << "3 - View All Sorted by Amount (High to Low)\n";
     cout << "4 - Filter by Minimum Amount (>= X)\n";
     cout << "5 - Filter by Amount Range (Min to Max)\n";
+    cout << "6 - Clear All History\n";
     cout << "-----------------------------------\n";
     cout << "Choose an option: ";
     int histChoice;
@@ -110,8 +111,17 @@ void History(const vector<Transaction>& history) {
             if (h.type == "Deposit") {
                 cout << " - Deposited " << h.amount << "$ on " << h.date << "\n";
             }
+            else if (h.type == "StudentDeposit") {
+                cout << " - StudentDeposit " << h.amount << "$ on " << h.date << "\n";
+            }
+            else if (h.type == "BusinessDeposit") {
+                cout << " - BusinessDeposit " << h.amount << "$ on " << h.date << "\n";
+            }
             else if (h.type == "Withdraw") {
                 cout << " - Withdrawn " << h.amount << "$ on " << h.date << "\n";
+            }
+            else if (h.type == "SpecialWithdraw") {
+                cout << " - SpecialWithdraw " << h.amount << "$ on " << h.date << "\n";
             }
             else if (h.type == "Transfer") {
                 cout << " - Transferred " << h.amount << "$ on " << h.date << "\n";
@@ -149,6 +159,24 @@ void History(const vector<Transaction>& history) {
         cout << "Enter Maximum Amount: ";
         cin >> maxAmt;
         txTree.filterRange(minAmt, maxAmt);
+    } break;
+
+    case 6: {
+        string confirm;
+        cout << "Are you sure you want to permanently delete all your transaction history? (yes/no): ";
+        cin >> confirm;
+        if (confirm == "yes" || confirm == "Yes" || confirm == "Y" || confirm == "y") {
+            if (db.deleteUserTransactions(userId)) {
+                history.clear();
+                cout << "All transaction history has been cleared successfully!\n";
+            }
+            else {
+                cout << "Failed to clear history due to a database error.\n";
+            }
+        }
+        else {
+            cout << "Operation cancelled.\n";
+        }
     } break;
 
     default:
@@ -204,6 +232,9 @@ int main() {
     SupportManager supportManager;
     if (currentUser->isAdmin()) {
         supportManager.loadOpenTickets(db);
+    }
+    else {
+        history = db.getUserTransactions(currentUser->getId());
     }
     ScreenState startScreen = currentUser->isAdmin() ? SCREEN_ADMIN_MENU : SCREEN_MAIN_MENU;
     MenuNavigator navigator(startScreen);
@@ -313,7 +344,7 @@ int main() {
         else if (current == SCREEN_CHECK_BALANCE) {
             cout << "Choose account:" << endl;
             BankAccount& acc = currentUser->chooseAccount();
-            acc.checkBalance(history);
+            acc.checkBalance(db, history);
             returnToMenuMessage("Check Balance");
             navigator.resetToMain();
         }
@@ -339,7 +370,7 @@ int main() {
             cout << "Show current balance? (yes/no): ";
             cin >> answer;
             if (answer == "yes" || answer == "Yes" || answer == "Y" || answer == "y") {
-                acc.checkBalance(history);
+                acc.checkBalance(db, history);
             }
             returnToMenuMessage("Deposit");
             navigator.resetToMain();
@@ -366,7 +397,7 @@ int main() {
             cout << "Show current balance? (yes/no): ";
             cin >> answer;
             if (answer == "yes" || answer == "Yes" || answer == "Y" || answer == "y") {
-                acc.checkBalance(history);
+                acc.checkBalance(db, history);
             }
             returnToMenuMessage("Withdraw");
             navigator.resetToMain();
@@ -482,7 +513,7 @@ int main() {
         // 6. (History)
         // ==========================================
         else if (current == SCREEN_HISTORY) {
-            History(history);
+            History(db, currentUser->getId(), history);
             returnToMenuMessage("Viewing history");
             navigator.resetToMain();
         }
