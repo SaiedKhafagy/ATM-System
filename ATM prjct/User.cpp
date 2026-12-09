@@ -50,7 +50,7 @@ bool User::changePIN(DatabaseManager& db, vector<Transaction>& history) {
             if (db.updatePINInDB(id, newPin)) {
                 pin = newPin;
                 cout << "PIN changed and saved to database successfully!\n-----------------------------------\n";
-                history.emplace_back("ChangePIN", 0, "10/10/2026");
+                history.emplace_back("ChangePIN", 0, getCurrentDateTime());
                 db.insertTransaction(id, -1, "ChangePIN", 0);
                 return true;
             }

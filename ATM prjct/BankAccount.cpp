@@ -14,7 +14,7 @@ void BankAccount::checkBalance(DatabaseManager& db, vector<Transaction>& history
     cout << "Balance: " << balance << "$" << endl;
     cout << "Daily Limit: " << dailyLimit << "$ | Withdrawn Today: " << withdrawnToday << "$" << endl;
     cout << "-----------------------------------" << endl;
-    history.emplace_back("CheckBalance", balance, "10/10/2026");
+    history.emplace_back("CheckBalance", balance, getCurrentDateTime());
     db.insertTransaction(userId, accountId, "CheckBalance", balance);
 }
 
@@ -27,7 +27,7 @@ void BankAccount::deposit(DatabaseManager& db, int amount, vector<Transaction>& 
     if (db.updateBalanceInDB(accountId, newBalance)) {
         balance = newBalance;
         cout << "Deposit successful! New Balance: " << balance << endl;
-        history.emplace_back("Deposit", amount, "10/10/2026");
+        history.emplace_back("Deposit", amount, getCurrentDateTime());
         db.insertTransaction(userId, accountId, "Deposit", amount);
     }
     else {
@@ -58,7 +58,7 @@ void BankAccount::withdraw(DatabaseManager& db, int amount, vector<Transaction>&
         cout << "Remaining balance: " << balance << "$\n";
         cout << "Remaining daily limit: " << (dailyLimit - withdrawnToday) << "$\n";
         cout << "-----------------------------------\n";
-        history.emplace_back("Withdraw", amount, "10/10/2026");
+        history.emplace_back("Withdraw", amount, getCurrentDateTime());
         db.insertTransaction(userId, accountId, "Withdraw", amount);
     }
     else {
@@ -87,7 +87,7 @@ void BankAccount::transfer(DatabaseManager& db, BankAccount& toAcc, int amount, 
             cout << name << " balance: " << balance << "$\n";
             cout << toAcc.name << " balance: " << toAcc.balance << "$\n";
             cout << "-----------------------------------\n";
-            history.emplace_back("Transfer", amount, "10/10/2026");
+            history.emplace_back("Transfer", amount, getCurrentDateTime());
             db.insertTransaction(userId, accountId, "Transfer", amount);
         }
         else {
@@ -113,7 +113,7 @@ void BusinessAccount::deposit(DatabaseManager& db, int amount, vector<Transactio
         balance = newBalance;
         cout << "Business deposit: " << amount << "$ (Fee: " << fee << "$)\nNew balance: " << balance << "$\n";
         cout << "-----------------------------------\n";
-        history.emplace_back("BusinessDeposit", amount, "10/10/2026");
+        history.emplace_back("BusinessDeposit", amount, getCurrentDateTime());
         db.insertTransaction(userId, accountId, "BusinessDeposit", amount);
     }
     else {
@@ -134,7 +134,7 @@ void StudentAccount::deposit(DatabaseManager& db, int amount, vector<Transaction
         balance = newBalance;
         cout << "Student deposit: " << amount << "$ + Bonus: " << bonus << "$\nNew balance: " << balance << "$\n";
         cout << "-----------------------------------\n";
-        history.emplace_back("StudentDeposit", amount, "10/10/2026");
+        history.emplace_back("StudentDeposit", amount, getCurrentDateTime());
         db.insertTransaction(userId, accountId, "StudentDeposit", amount);
     }
     else {
@@ -160,7 +160,7 @@ void SpecialAccount::withdraw(DatabaseManager& db, int amount, vector<Transactio
         cout << "Special withdraw: " << amount << "$ (Overdraft allowed)\nRemaining balance: " << balance << "$\n";
         cout << "Remaining daily limit: " << (dailyLimit - withdrawnToday) << "$\n";
         cout << "-----------------------------------\n";
-        history.emplace_back("SpecialWithdraw", amount, "10/10/2026");
+        history.emplace_back("SpecialWithdraw", amount, getCurrentDateTime());
         db.insertTransaction(userId, accountId, "SpecialWithdraw", amount);
     }
     else {
